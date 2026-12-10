@@ -4,13 +4,8 @@ import { useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
 
 
-const CANONICAL_SALES_PERSONS = ["Revathi", "Suresh", "Manoj", "TS Naveen", "Rahul"];
-const canonicalSalesPerson = (name) => {
-  if (!name) return name;
-  const key = name.trim().toLowerCase();
-  const match = CANONICAL_SALES_PERSONS.find((c) => c.toLowerCase() === key);
-  return match || name.trim();
-};
+// The backend already normalises sales person names (Sales Team roster).
+const canonicalSalesPerson = (name) => (name ? name.trim() : name);
 
 export default function Leads() {
   const [leads, setLeads] = useState([]);

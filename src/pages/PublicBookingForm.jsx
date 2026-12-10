@@ -11,7 +11,7 @@
 //        later from the CRM.
 //
 //   Site Visit
-//     -> client picks a sales person (Suresh / Naveen / Manoj / Rahul), and
+//     -> client picks a sales person (Manoj / Abhinav), and
 //        the calendar shows every day (fully-booked days grey out), with
 //        Morning / Afternoon slots. On submit: client + the chosen sales
 //        person both get a WhatsApp confirmation naming each other.
@@ -27,6 +27,7 @@
 //        endpoint so it lands in the CRM's Complaints page.
 
 import React, { useEffect, useMemo, useState } from "react";
+import useSalesPersons from "../hooks/useSalesPersons";
 import { Calendar, ChevronLeft, ChevronRight, Zap, CheckCircle2 } from "lucide-react";
 import { getPublicAvailability, createPublicBooking } from "../services/customerWorkApi";
 
@@ -51,14 +52,14 @@ function Labeled({ label, children, hint }) {
   );
 }
 
-const SITE_VISIT_SALES_PERSONS = ["Suresh", "Naveen", "Manoj", "Rahul"];
 
 // Kept independent from the site-visit list on purpose -- matches the
 // standalone Customer Complaint Form's existing roster.
-const COMPLAINT_SALES_PERSONS = ["Revathi", "Manoj", "Suresh", "Naveen"];
 const COMPLAINT_TYPES = ["App issues", "Product issues", "Other"];
 
 export default function PublicBookingForm() {
+  const SITE_VISIT_SALES_PERSONS = useSalesPersons({ publicList: true, purpose: "site_visit" });
+  const COMPLAINT_SALES_PERSONS = useSalesPersons({ publicList: true });
   // "New" | "Existing" | "SiteVisit" | "SiteInspection" | "Complaint"
   const [kind, setKind] = useState("New");
 

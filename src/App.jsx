@@ -12,6 +12,7 @@ import SalesPerformance from "./pages/SalesPerformance";
 import SalesReport from "./pages/SalesReport";
 import Inventory from "./pages/Inventory";
 import Complaints from "./pages/Complaints";
+import SalesTeam from "./pages/SalesTeam";
 import ProductMovement from "./pages/ProductMovement";
 import ComplaintForm from "./pages/ComplaintForm";
 import ClientRequirements from "./pages/ClientRequirements";
@@ -30,6 +31,10 @@ import SalesDashboard from "./pages/SalesDashboard";
 // ✅ Route guard for the one restricted page: Inventory (admin, simanta, Revathi).
 // Revathi is stored with role "sales", so she is identified by username.
 const INVENTORY_USERNAMES = ["revathi"];
+// Sales Team management: admin only.
+const AdminRoute = ({ children }) =>
+  localStorage.getItem("role") === "admin" ? children : <Navigate to="/" />;
+
 const InventoryRoute = ({ children }) => {
   const role = localStorage.getItem("role");
   const username = (localStorage.getItem("username") || "").toLowerCase();
@@ -173,6 +178,20 @@ function App() {
               <Layout>
                 <SalesReport />
               </Layout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Sales Team — admin only (add / remove sales persons) */}
+        <Route
+          path="/sales-team"
+          element={
+            <ProtectedRoute>
+              <AdminRoute>
+                <Layout>
+                  <SalesTeam />
+                </Layout>
+              </AdminRoute>
             </ProtectedRoute>
           }
         />

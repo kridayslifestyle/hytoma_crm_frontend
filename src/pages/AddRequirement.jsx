@@ -1,9 +1,11 @@
 import { useState } from "react";
+import useSalesPersons from "../hooks/useSalesPersons";
 import { useNavigate } from "react-router-dom";
 
 import { createRequirement, uploadRequirementImage } from "../services/requirementApi";
 
 function AddRequirement() {
+  const salesPersons = useSalesPersons();
   const navigate = useNavigate();
   const [uploadingKey, setUploadingKey] = useState(null); // e.g. "board-0", "curtain-2"
 
@@ -335,15 +337,11 @@ function AddRequirement() {
             >
               <option value="">Select</option>
 
-              <option value="Revathi">Revathi</option>
-
-              <option value="Suresh">Suresh</option>
-
-              <option value="Naveen">Naveen</option>
-
-              <option value="Manoj">Manoj</option>
-
-              <option value="Rahul">Rahul</option>
+              {salesPersons.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
             </select>
           </div>
         </div>

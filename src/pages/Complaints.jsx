@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import useSalesPersons from "../hooks/useSalesPersons";
 import {
   getComplaints, addComplaint, updateComplaint, deleteComplaint,
   getSocialEnquiries, addSocialEnquiry, updateSocialEnquiry, deleteSocialEnquiry
@@ -12,7 +13,6 @@ import InstallationTracking from "./InstallationTracking";
 const COMPLAINT_TYPES = ["App issues", "Product issues", "Other"];
 
 const PLATFORMS = ["Facebook", "Instagram", "WhatsApp", "Google Reviews", "Direct Call"];
-const SALES_PERSONS = ["Revathi", "Manoj", "Suresh", "Naveen"];
 
 // ✅ Outside main component
 const MediaCell = ({ item, onView }) => {
@@ -52,6 +52,7 @@ const LocationCell = ({ location }) => {
 };
 
 export default function Complaints() {
+  const SALES_PERSONS = useSalesPersons();
   const [complaints, setComplaints] = useState([]);
   const [socialEnquiries, setSocialEnquiries] = useState([]);
   const [activeTab, setActiveTab] = useState("complaints");
@@ -170,7 +171,18 @@ export default function Complaints() {
   const openComplaints = complaints.filter((c) => c.status === "Open").length;
   const resolvedComplaints = complaints.filter((c) => c.status === "Resolved").length;
 
-  const salesComplaintData = SALES_PERSONS.map((person) => ({
+  // Current team + anyone who appears on existing complaints (e.g. people who
+  // have left), so old complaints never drop out of the chart.
+  const chartPersons = (() => {
+    const seen = new Map();
+    [...SALES_PERSONS, ...complaints.map((c) => c.salesPerson).filter(Boolean)].forEach((n) => {
+      const key = String(n).trim().toLowerCase();
+      if (key && !seen.has(key)) seen.set(key, String(n).trim());
+    });
+    return [...seen.values()];
+  })();
+
+  const salesComplaintData = chartPersons.map((person) => ({
     name: person,
     complaints: complaints.filter((c) => c.salesPerson?.toLowerCase() === person.toLowerCase()).length,
   })).filter((s) => s.complaints > 0);
@@ -620,6 +632,10 @@ export default function Complaints() {
                     className="border px-3 py-2 rounded-lg w-full">
                     <option value="" disabled>Select Sales Person</option>
                     {SALES_PERSONS.map((s) => <option key={s} value={s}>{s}</option>)}
+                    {complaintForm.salesPerson &&
+                      !SALES_PERSONS.some((s) => s.toLowerCase() === complaintForm.salesPerson.toLowerCase()) && (
+                        <option value={complaintForm.salesPerson}>{complaintForm.salesPerson} (former)</option>
+                      )}
                   </select>
                   <select value={complaintForm.complaintType} required
                     onChange={(e) => setComplaintForm({ ...complaintForm, complaintType: e.target.value })}

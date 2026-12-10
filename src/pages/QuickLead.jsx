@@ -1,12 +1,13 @@
 import { useState } from "react";
+import useSalesPersons from "../hooks/useSalesPersons";
 import { useNavigate } from "react-router-dom";
 import { quickAddLead } from "../services/api";
 
 // Real Leads sales roster (separate from the Site Visit roster on the
 // public booking form — some names/numbers differ between the two).
-const SALES_PERSONS = ["Revathi", "Suresh", "Manoj", "TS Naveen", "Rahul"];
 
 export default function QuickLead() {
+  const SALES_PERSONS = useSalesPersons();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: "", phone: "", salesPerson: "" });
   const [sending, setSending] = useState(false);

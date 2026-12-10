@@ -1,12 +1,13 @@
 import { useState } from "react";
+import useSalesPersons from "../hooks/useSalesPersons";
 
 const API = import.meta.env.VITE_API_URL;
 
 const COMPLAINT_TYPES = ["App issues", "Product issues", "Other"];
 
-const SALES_PERSONS = ["Revathi", "Manoj", "Suresh", "Naveen"];
 
 export default function ComplaintForm() {
+  const SALES_PERSONS = useSalesPersons();
   const [form, setForm] = useState({
     customerName: "",
     phone: "",

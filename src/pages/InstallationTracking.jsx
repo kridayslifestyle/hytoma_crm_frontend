@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import useSalesPersons from "../hooks/useSalesPersons";
 import {
   getInstallationTickets,
   addInstallationTicket,
@@ -6,7 +7,6 @@ import {
   deleteInstallationTicket,
 } from "../services/api";
 
-const SALES_PERSONS = ["Revathi", "Manoj", "Suresh", "Abhinav"];
 const SERVICE_TYPES = ["Installation", "Complaint"];
 const STATUSES = ["Ticket Accepted", "In Progress", "Ticket Closed"];
 
@@ -46,6 +46,7 @@ const emptyForm = () => ({
 });
 
 export default function InstallationTracking({ role, showToast }) {
+  const SALES_PERSONS = useSalesPersons();
   const [tickets, setTickets] = useState([]);
   const [form, setForm] = useState(emptyForm());
   const [saving, setSaving] = useState(false);

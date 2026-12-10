@@ -1,9 +1,55 @@
 const API =  import.meta.env.VITE_API_URL;
 
 
-export const getSalesUsers = async () => {
-  const res = await fetch(`${API}/users/sales-list`, { credentials: "include" });
+export const getSalesUsers = async (includeInactive = false) => {
+  const res = await fetch(
+    `${API}/users/sales-list${includeInactive ? "?include_inactive=true" : ""}`,
+    { credentials: "include" }
+  );
+  if (!res.ok) return [];
   return res.json();
+};
+
+// SALES TEAM (managed from the "Sales Team" page)
+const teamJson = async (res, fallback) => {
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || fallback);
+  }
+  return res.json();
+};
+export const getSalesPersons = async (includeInactive = false) => {
+  const res = await fetch(
+    `${API}/sales-persons${includeInactive ? "?include_inactive=true" : ""}`,
+    { credentials: "include" }
+  );
+  return teamJson(res, "Failed to load sales team");
+};
+export const getPublicSalesPersons = async (purpose = "all") => {
+  const res = await fetch(`${API}/public/sales-persons?purpose=${purpose}`);
+  return teamJson(res, "Failed to load sales team");
+};
+export const addSalesPerson = async (data) => {
+  const res = await fetch(`${API}/sales-persons`, {
+    method: "POST", credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  return teamJson(res, "Failed to add sales person");
+};
+export const updateSalesPerson = async (id, data) => {
+  const res = await fetch(`${API}/sales-persons/${id}`, {
+    method: "PUT", credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  return teamJson(res, "Failed to update sales person");
+};
+export const deleteSalesPerson = async (id) => {
+  const res = await fetch(`${API}/sales-persons/${id}`, {
+    method: "DELETE", credentials: "include",
+  });
+  return teamJson(res, "Failed to delete sales person");
 };
 
 

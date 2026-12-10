@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import useSalesPersons from "../hooks/useSalesPersons";
 
 const API = `${import.meta.env.VITE_API_URL}/api/movements`;
 
@@ -109,7 +110,8 @@ const ActionDropdown = ({ entry, onMark, onDelete, onEdit }) => {
 };
 
 // ─── Modal ────────────────────────────────────────────────────────────────────
-const PERSONS = ["Revathi", "Suresh", "Manoj", "Naveen", "Venkatesh"];
+// Sales team names come from the Sales Team page; Venkatesh is an installer.
+const PERSONS = ["Venkatesh"];
 
 const emptyForm = (date) => ({
   product: "", client: "", person: "", type: "Demo",
@@ -245,6 +247,7 @@ const Modal = ({ open, onClose, onSave, selectedDate, dbPersons, editEntry }) =>
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function ProductMovement() {
+  const teamNames = useSalesPersons();
   const now = new Date();
   const [viewYear,     setViewYear]     = useState(now.getFullYear());
   const [viewMonth,    setViewMonth]    = useState(now.getMonth());
@@ -392,7 +395,7 @@ export default function ProductMovement() {
   for (let d = 1; d <= daysInMonth; d++) calCells.push(makeDateStr(viewYear, viewMonth, d));
 
   const todayFull  = todayStr();
-  const allPersons = [...new Set(["Revathi", "Suresh", "Manoj", "Naveen", ...dbPersons])];
+  const allPersons = [...new Set([...teamNames, ...dbPersons])];
   const overdueCount = pending.filter(p => p.overdue).length;
 
   return (
@@ -644,7 +647,7 @@ export default function ProductMovement() {
         onClose={() => { setModalOpen(false); setEditEntry(null); }}
         onSave={handleSave}
         selectedDate={selectedDate}
-        dbPersons={dbPersons}
+        dbPersons={[...teamNames, ...dbPersons]}
         editEntry={editEntry}
       />
     </div>

@@ -20,6 +20,8 @@ export default function Layout({ children }) {
         INVENTORY_USERNAMES.includes(username)
       );
     }
+    // Sales Team management is admin-only
+    if (page === "sales-team") return role === "admin";
     return Boolean(role);
   };
 
@@ -131,6 +133,14 @@ export default function Layout({ children }) {
               onClick={() => setMenuOpen(false)}
             />
           )}
+          {can("sales-team") && (
+            <NavItem
+              to="/sales-team"
+              label="Sales Team"
+              onClick={() => setMenuOpen(false)}
+            />
+          )}
+
           {can("complaints") && (
             <NavItem
               to="/complaints"

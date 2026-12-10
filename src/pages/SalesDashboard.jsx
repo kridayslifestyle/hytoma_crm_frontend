@@ -82,7 +82,7 @@ export default function SalesDashboard() {
 
   useEffect(() => {
     fetchDashboard(fromDate, toDate, salesPerson);
-    getSalesUsers().then(setSalesUsers).catch(() => {});
+    getSalesUsers(true).then(setSalesUsers).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

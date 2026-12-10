@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import useSalesPersons from "../hooks/useSalesPersons";
 import {
   Calendar,
   ChevronLeft,
@@ -76,7 +77,7 @@ export default function CustomerWorkForm() {
   const [msg, setMsg] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [quotationFile, setQuotationFile] = useState(null);
-  const SALES_PERSONS = ["Revathi", "Suresh", "Manoj", "Naveen"];
+  const SALES_PERSONS = useSalesPersons();
   // Calendar state
   const [monthCursor, setMonthCursor] = useState(new Date());
   const [availability, setAvailability] = useState({}); // dateISO -> [{slot, available}]
@@ -484,6 +485,9 @@ export default function CustomerWorkForm() {
                   {person}
                 </option>
               ))}
+              {form.salesPerson && !SALES_PERSONS.includes(form.salesPerson) && (
+                <option value={form.salesPerson}>{form.salesPerson} (former)</option>
+              )}
             </select>
             <Labeled label="Assigned Installer(s)">
               <div className="flex gap-4 pt-2">

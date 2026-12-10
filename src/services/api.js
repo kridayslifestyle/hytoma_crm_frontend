@@ -18,9 +18,10 @@ const teamJson = async (res, fallback) => {
   }
   return res.json();
 };
-export const getSalesPersons = async (includeInactive = false) => {
+// type: "sales" (default) | "installer" | "all"
+export const getSalesPersons = async (includeInactive = false, type = "sales") => {
   const res = await fetch(
-    `${API}/sales-persons${includeInactive ? "?include_inactive=true" : ""}`,
+    `${API}/sales-persons?type=${type}${includeInactive ? "&include_inactive=true" : ""}`,
     { credentials: "include" }
   );
   return teamJson(res, "Failed to load sales team");
@@ -111,8 +112,44 @@ export const logoutUser = async () => {
     credentials: "include",
   });
   localStorage.removeItem("role");
+  localStorage.removeItem("username");
+  localStorage.removeItem("inventory");
   window.location.href = "/login";
 };
+
+// LOGIN ACCOUNTS (admin only — Team > Logins)
+const userJson = async (res, fallback) => {
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || fallback);
+  }
+  return res.json();
+};
+export const getUsers = async () =>
+  userJson(await fetch(`${API}/admin/users`, { credentials: "include" }), "Failed to load users");
+export const createUser = async (data) =>
+  userJson(
+    await fetch(`${API}/admin/users`, {
+      method: "POST", credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+    "Failed to create user"
+  );
+export const updateUser = async (id, data) =>
+  userJson(
+    await fetch(`${API}/admin/users/${id}`, {
+      method: "PUT", credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+    "Failed to update user"
+  );
+export const deleteUser = async (id) =>
+  userJson(
+    await fetch(`${API}/admin/users/${id}`, { method: "DELETE", credentials: "include" }),
+    "Failed to delete user"
+  );
 
 export const deleteLead = async (id) => {
   await fetch(`${API}/leads/${id}`, {

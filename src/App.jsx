@@ -39,7 +39,10 @@ const InventoryRoute = ({ children }) => {
   const role = localStorage.getItem("role");
   const username = (localStorage.getItem("username") || "").toLowerCase();
   const allowed =
-    role === "admin" || role === "simanta" || INVENTORY_USERNAMES.includes(username);
+    role === "admin" ||
+    role === "simanta" ||
+    INVENTORY_USERNAMES.includes(username) ||
+    localStorage.getItem("inventory") === "1"; // set by the server (Team > Logins switch)
   if (!allowed) return <Navigate to="/" />;
   return children;
 };

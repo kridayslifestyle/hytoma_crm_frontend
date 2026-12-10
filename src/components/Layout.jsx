@@ -17,7 +17,8 @@ export default function Layout({ children }) {
       return (
         role === "admin" ||
         role === "simanta" ||
-        INVENTORY_USERNAMES.includes(username)
+        INVENTORY_USERNAMES.includes(username) ||
+        localStorage.getItem("inventory") === "1"
       );
     }
     // Sales Team management is admin-only
@@ -136,7 +137,7 @@ export default function Layout({ children }) {
           {can("sales-team") && (
             <NavItem
               to="/sales-team"
-              label="Sales Team"
+              label="Team"
               onClick={() => setMenuOpen(false)}
             />
           )}

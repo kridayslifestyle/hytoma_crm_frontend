@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import UserLogins from "./UserLogins";
 import {
   getSalesPersons,
   addSalesPerson,
@@ -6,16 +7,26 @@ import {
   deleteSalesPerson,
 } from "../services/api";
 
-const emptyForm = { name: "", phone: "", siteVisit: false };
+const TABS = [
+  { key: "sales", label: "Sales Persons", singular: "Sales Person" },
+  { key: "installer", label: "Installers", singular: "Installer" },
+  { key: "logins", label: "Logins" },
+];
+
+const emptyForm = { name: "", phone: "", siteVisit: false, headsUp: false };
 
 export default function SalesTeam() {
-  const [people, setPeople] = useState([]);
+  const [tab, setTab] = useState("sales");
+  const [people, setPeople] = useState([]); // everyone (all types, incl. former)
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null); // { type: "ok" | "err", text }
-  const [editing, setEditing] = useState(null); // person being edited
-  const [editForm, setEditForm] = useState({ phone: "", siteVisit: false });
-  const [deleting, setDeleting] = useState(null); // person to delete
+  const [editing, setEditing] = useState(null);
+  const [editForm, setEditForm] = useState({ phone: "", siteVisit: false, headsUp: false });
+  const [deleting, setDeleting] = useState(null);
+
+  const isInstaller = tab === "installer";
+  const tabInfo = TABS.find((t) => t.key === tab);
 
   const flash = (type, text) => {
     setMsg({ type, text });
@@ -24,7 +35,7 @@ export default function SalesTeam() {
 
   const load = async () => {
     try {
-      const data = await getSalesPersons(true); // include former members
+      const data = await getSalesPersons(true, "all"); // all types, incl. former
       setPeople(Array.isArray(data) ? data : []);
     } catch (err) {
       flash("err", err.message);
@@ -35,11 +46,19 @@ export default function SalesTeam() {
     load();
   }, []);
 
+  const list = people.filter((p) => p.type === tab);
+  const activeCount = list.filter((p) => p.active).length;
+
+  const switchTab = (key) => {
+    setTab(key);
+    setForm(emptyForm);
+  };
+
   const handleAdd = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await addSalesPerson(form);
+      await addSalesPerson({ ...form, type: tab });
       flash("ok", `${form.name.trim()} added`);
       setForm(emptyForm);
       load();
@@ -62,7 +81,7 @@ export default function SalesTeam() {
 
   const openEdit = (p) => {
     setEditing(p);
-    setEditForm({ phone: p.phone || "", siteVisit: p.siteVisit });
+    setEditForm({ phone: p.phone || "", siteVisit: p.siteVisit, headsUp: p.headsUp });
   };
 
   const saveEdit = async (e) => {
@@ -89,16 +108,37 @@ export default function SalesTeam() {
   };
 
   const inputCls = "border px-3 py-2 rounded-lg w-full text-sm";
-  const activeCount = people.filter((p) => p.active).length;
 
   return (
     <div className="p-4 md:p-8 max-w-5xl">
-      <h1 className="text-2xl md:text-3xl font-bold text-gray-800">Sales Team</h1>
+      <h1 className="text-2xl md:text-3xl font-bold text-gray-800">Team</h1>
       <p className="text-gray-500 mb-6">
-        Add or remove sales persons here — every dropdown in the CRM updates
-        automatically. No code change needed.
+        Add sales persons and installers, and create logins for new employees —
+        everything updates automatically. No code change or deployment needed.
       </p>
 
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-2 mb-6">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            onClick={() => switchTab(t.key)}
+            className={`px-5 py-2 rounded-lg font-medium text-sm transition ${
+              tab === t.key
+                ? "bg-orange-500 text-white"
+                : "bg-white border text-gray-600 hover:bg-gray-50"
+            }`}
+          >
+            {t.label}
+            {t.key !== "logins" && ` (${people.filter((p) => p.type === t.key && p.active).length})`}
+          </button>
+        ))}
+      </div>
+
+      {tab === "logins" ? (
+        <UserLogins />
+      ) : (
+        <>
       {msg && (
         <div
           className={`mb-4 px-4 py-3 rounded-lg text-sm border ${
@@ -113,11 +153,11 @@ export default function SalesTeam() {
 
       {/* Add form */}
       <form onSubmit={handleAdd} className="bg-white rounded-xl shadow-sm p-5 mb-6">
-        <h3 className="font-semibold text-gray-700 mb-4">Add Sales Person</h3>
+        <h3 className="font-semibold text-gray-700 mb-4">Add {tabInfo.singular}</h3>
         <div className="grid md:grid-cols-2 gap-3">
           <input
             required
-            placeholder="Name (e.g. Abhinav)"
+            placeholder={isInstaller ? "Name (e.g. Ramesh)" : "Name (e.g. Abhinav)"}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             className={inputCls}
@@ -129,17 +169,30 @@ export default function SalesTeam() {
             className={inputCls}
           />
         </div>
-        <label className="flex items-center gap-2 mt-3 text-sm text-gray-600">
-          <input
-            type="checkbox"
-            checked={form.siteVisit}
-            onChange={(e) => setForm({ ...form, siteVisit: e.target.checked })}
-          />
-          Available for Site Visit bookings (shows on the public booking form)
-        </label>
+
+        {isInstaller ? (
+          <label className="flex items-center gap-2 mt-3 text-sm text-gray-600">
+            <input
+              type="checkbox"
+              checked={form.headsUp}
+              onChange={(e) => setForm({ ...form, headsUp: e.target.checked })}
+            />
+            Also send heads-up alerts for every new booking, reschedule and complaint
+          </label>
+        ) : (
+          <label className="flex items-center gap-2 mt-3 text-sm text-gray-600">
+            <input
+              type="checkbox"
+              checked={form.siteVisit}
+              onChange={(e) => setForm({ ...form, siteVisit: e.target.checked })}
+            />
+            Available for Site Visit bookings (shows on the public booking form)
+          </label>
+        )}
+
         <p className="text-xs text-gray-400 mt-2">
-          The WhatsApp number is used for new-lead and site-visit alerts. A
-          10-digit number is treated as India (+91). Leave it empty for no alerts.
+          The WhatsApp number is used for alerts. A 10-digit number is treated as
+          India (+91). Leave it empty for no alerts.
         </p>
         <div className="flex justify-end mt-4">
           <button
@@ -152,36 +205,38 @@ export default function SalesTeam() {
         </div>
       </form>
 
-      {/* Team table */}
+      {/* Table */}
       <div className="bg-white rounded-xl shadow-sm overflow-x-auto">
         <div className="px-5 py-3 border-b text-sm text-gray-500">
-          {activeCount} active · {people.length - activeCount} former
+          {activeCount} active · {list.length - activeCount} former
         </div>
         <table className="w-full text-sm min-w-[640px]">
           <thead className="bg-gray-100">
             <tr>
               <th className="p-4 text-left">Name</th>
               <th className="p-4 text-left">WhatsApp</th>
-              <th className="p-4 text-left">Site Visits</th>
+              <th className="p-4 text-left">{isInstaller ? "Heads-up alerts" : "Site Visits"}</th>
               <th className="p-4 text-left">Status</th>
               <th className="p-4 text-left">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {people.length === 0 && (
+            {list.length === 0 && (
               <tr>
                 <td colSpan={5} className="p-6 text-center text-gray-400">
-                  No sales persons yet.
+                  No {tabInfo.label.toLowerCase()} yet.
                 </td>
               </tr>
             )}
-            {people.map((p) => (
+            {list.map((p) => (
               <tr key={p.id} className={`border-b ${p.active ? "" : "opacity-60"}`}>
                 <td className="p-4 font-medium">{p.name}</td>
                 <td className="p-4">
                   {p.phone || <span className="text-gray-400">No alerts</span>}
                 </td>
-                <td className="p-4">{p.siteVisit ? "Yes" : "—"}</td>
+                <td className="p-4">
+                  {(isInstaller ? p.headsUp : p.siteVisit) ? "Yes" : "—"}
+                </td>
                 <td className="p-4">
                   <span
                     className={`px-2 py-1 rounded-full text-xs font-medium ${
@@ -218,7 +273,7 @@ export default function SalesTeam() {
       </div>
       <p className="text-xs text-gray-400 mt-3">
         <b>Deactivate</b> when someone leaves: they disappear from all dropdowns
-        and stop getting WhatsApp alerts, but their old leads, bookings and
+        and stop getting WhatsApp alerts, but their old leads, bookings, jobs and
         complaints stay intact. Names can't be changed after creation so old
         records stay linked.
       </p>
@@ -230,7 +285,12 @@ export default function SalesTeam() {
             onSubmit={saveEdit}
             className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md space-y-3"
           >
-            <h3 className="text-lg font-bold text-gray-800">Edit {editing.name}</h3>
+            <h3 className="text-lg font-bold text-gray-800">
+              Edit {editing.name}{" "}
+              <span className="text-xs font-normal text-gray-400">
+                ({editing.type === "installer" ? "Installer" : "Sales Person"})
+              </span>
+            </h3>
             <div>
               <label className="text-xs text-gray-500">WhatsApp number</label>
               <input
@@ -240,14 +300,25 @@ export default function SalesTeam() {
                 className={inputCls}
               />
             </div>
-            <label className="flex items-center gap-2 text-sm text-gray-600">
-              <input
-                type="checkbox"
-                checked={editForm.siteVisit}
-                onChange={(e) => setEditForm({ ...editForm, siteVisit: e.target.checked })}
-              />
-              Available for Site Visit bookings
-            </label>
+            {editing.type === "installer" ? (
+              <label className="flex items-center gap-2 text-sm text-gray-600">
+                <input
+                  type="checkbox"
+                  checked={editForm.headsUp}
+                  onChange={(e) => setEditForm({ ...editForm, headsUp: e.target.checked })}
+                />
+                Also send heads-up alerts for every new booking, reschedule and complaint
+              </label>
+            ) : (
+              <label className="flex items-center gap-2 text-sm text-gray-600">
+                <input
+                  type="checkbox"
+                  checked={editForm.siteVisit}
+                  onChange={(e) => setEditForm({ ...editForm, siteVisit: e.target.checked })}
+                />
+                Available for Site Visit bookings
+              </label>
+            )}
             <div className="flex gap-3 pt-2">
               <button
                 type="button"
@@ -273,8 +344,8 @@ export default function SalesTeam() {
           <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-sm">
             <h3 className="text-lg font-bold text-gray-800 mb-2">Delete {deleting.name}?</h3>
             <p className="text-gray-500 text-sm mb-6">
-              They'll be removed from the list. Old leads and bookings keep their
-              name. If they just left the company, use <b>Deactivate</b> instead.
+              They'll be removed from the list. Old records keep their name. If
+              they just left the company, use <b>Deactivate</b> instead.
             </p>
             <div className="flex gap-3">
               <button
@@ -292,6 +363,8 @@ export default function SalesTeam() {
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

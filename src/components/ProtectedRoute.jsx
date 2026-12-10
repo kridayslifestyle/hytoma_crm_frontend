@@ -13,21 +13,28 @@ export default function ProtectedRoute({ children }) {
           credentials: "include",
         });
 
+        // Only trust a real JSON user object. If VITE_API_URL is missing/wrong,
+        // the request lands on the Vercel site itself and returns index.html
+        // with status 200 — that must NOT count as logged in.
+        let me = null;
         if (res.ok) {
-          // /me returns the logged-in user's JWT payload ({username, role}).
-          // Re-sync it into localStorage so the sidebar (Layout.jsx) always has
-          // the role, even if this browser/origin never went through the login
-          // form (new deployment, cleared storage, different frontend URL).
           try {
-            const me = await res.json();
-            if (me?.role) localStorage.setItem("role", me.role);
-            if (me?.username) localStorage.setItem("username", me.username);
+            me = await res.json();
           } catch {
-            /* ignore — auth itself still succeeded */
+            me = null;
           }
         }
 
-        setIsAuth(res.ok);
+        if (me && me.role) {
+          // Keep role/username in sync for the sidebar (Layout.jsx).
+          localStorage.setItem("role", me.role);
+          if (me.username) localStorage.setItem("username", me.username);
+          // Server decides inventory access (admin / simanta / Revathi / "Inventory access" switch)
+          localStorage.setItem("inventory", me.inventory ? "1" : "0");
+          setIsAuth(true);
+        } else {
+          setIsAuth(false);
+        }
       } catch {
         setIsAuth(false);
       }
@@ -48,5 +55,3 @@ export default function ProtectedRoute({ children }) {
 
   return <>{children}</>;
 }
-
-/* faking deployment */

@@ -37,8 +37,20 @@ export default function SalesTeam() {
   const load = async () => {
     try {
       const data = await getSalesPersons(true, "all"); // all types, incl. former
-      setPeople(Array.isArray(data) ? data : []);
-      setLoadError(null);
+      const rows = Array.isArray(data) ? data : [];
+      // Older backends sent people without a "type" — they were all sales persons.
+      setPeople(rows.map((p) => ({ ...p, type: p.type || "sales" })));
+      if (rows.length && rows.every((p) => p.type === undefined)) {
+        setLoadError(
+          "The backend sent the old team format (no installer support). Deploy the latest sales_team.py and sales_person_routes.py to the backend."
+        );
+      } else if (rows.length === 0) {
+        setLoadError(
+          "The backend returned an empty team list. If that's unexpected, make sure the latest sales_team.py is deployed (it creates the starting team the first time)."
+        );
+      } else {
+        setLoadError(null);
+      }
     } catch (err) {
       setLoadError(err.message);
     }

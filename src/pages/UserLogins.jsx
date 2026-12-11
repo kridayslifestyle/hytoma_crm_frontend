@@ -37,6 +37,7 @@ export default function UserLogins() {
   const [showPw, setShowPw] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [loadError, setLoadError] = useState(null);
   const [created, setCreated] = useState(null); // credentials to hand over
   const [editing, setEditing] = useState(null);
   const [editForm, setEditForm] = useState({ name: "", role: "", inventoryAccess: false });
@@ -53,8 +54,9 @@ export default function UserLogins() {
     try {
       const data = await getUsers();
       setUsers(Array.isArray(data) ? data : []);
+      setLoadError(null);
     } catch (err) {
-      flash("err", err.message);
+      setLoadError(err.message);
     }
   };
 
@@ -163,6 +165,19 @@ export default function UserLogins() {
 
   return (
     <div>
+      {loadError && (
+        <div className="mb-4 px-4 py-3 rounded-lg text-sm border bg-red-50 border-red-200 text-red-700">
+          <b>Couldn't load this list:</b> {loadError}
+          {/not found/i.test(loadError) && (
+            <div className="mt-1 text-xs">
+              "Not Found" means the backend on Railway doesn't have the new Team/Login
+              routes yet — deploy the latest backend files (including <code>main.py</code>,{" "}
+              <code>sales_person_routes.py</code> and <code>user_routes.py</code>), then refresh.
+            </div>
+          )}
+        </div>
+      )}
+
       {msg && (
         <div
           className={`mb-4 px-4 py-3 rounded-lg text-sm border ${

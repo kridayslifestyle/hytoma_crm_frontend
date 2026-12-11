@@ -21,6 +21,7 @@ export default function SalesTeam() {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null); // { type: "ok" | "err", text }
+  const [loadError, setLoadError] = useState(null);
   const [editing, setEditing] = useState(null);
   const [editForm, setEditForm] = useState({ phone: "", siteVisit: false, headsUp: false });
   const [deleting, setDeleting] = useState(null);
@@ -37,8 +38,9 @@ export default function SalesTeam() {
     try {
       const data = await getSalesPersons(true, "all"); // all types, incl. former
       setPeople(Array.isArray(data) ? data : []);
+      setLoadError(null);
     } catch (err) {
-      flash("err", err.message);
+      setLoadError(err.message);
     }
   };
 
@@ -134,6 +136,20 @@ export default function SalesTeam() {
           </button>
         ))}
       </div>
+
+
+      {loadError && (
+        <div className="mb-4 px-4 py-3 rounded-lg text-sm border bg-red-50 border-red-200 text-red-700">
+          <b>Couldn't load this list:</b> {loadError}
+          {/not found/i.test(loadError) && (
+            <div className="mt-1 text-xs">
+              "Not Found" means the backend on Railway doesn't have the new Team/Login
+              routes yet — deploy the latest backend files (including <code>main.py</code>,{" "}
+              <code>sales_person_routes.py</code> and <code>user_routes.py</code>), then refresh.
+            </div>
+          )}
+        </div>
+      )}
 
       {tab === "logins" ? (
         <UserLogins />

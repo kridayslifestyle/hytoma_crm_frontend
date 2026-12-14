@@ -15,6 +15,7 @@ export default function EditLead() {
     name: "",
     phone: "",
     status: "",
+    interestedDetails: "",
     leadType: "",
     leadSource: "",
     salesPerson: "",
@@ -57,6 +58,7 @@ export default function EditLead() {
         name: lead.name || "",
         phone: lead.phone || "",
         status: lead.status || "",
+        interestedDetails: lead.interestedDetails || "",
         leadType: lead.leadType || "",
         leadSource: lead.leadSource || "",
         salesPerson: lead.salesPerson || "",
@@ -208,6 +210,22 @@ export default function EditLead() {
             <option value="Closed Lost">Closed Lost</option>
           </select>
 
+          {/* Requirement details — visible for every status */}
+          {(form.status || form.interestedDetails) && (
+            <div>
+              <label className="text-xs text-gray-500">
+                Requirement details
+              </label>
+              <textarea
+                value={form.interestedDetails}
+                onChange={(e) => setForm({ ...form, interestedDetails: e.target.value })}
+                placeholder="e.g. 2BHK semi automation, 8M - 2 boards, one smart door lock"
+                rows={3}
+                className="border px-3 py-2 rounded-lg w-full resize-none"
+              />
+            </div>
+          )}
+
           {/* Lead Type */}
           <select
             value={form.leadType}
@@ -255,6 +273,12 @@ export default function EditLead() {
                 {u.name}
               </option>
             ))}
+            {/* Old lead assigned to someone who has since left: keep it visible
+                so saving the lead doesn't silently blank the field. */}
+            {form.salesPerson &&
+              !salesUsers.some((u) => u.name === form.salesPerson) && (
+                <option value={form.salesPerson}>{form.salesPerson} (former)</option>
+              )}
           </select>
 
           <div className="border p-4 rounded-lg mt-4">

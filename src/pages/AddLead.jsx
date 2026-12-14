@@ -11,6 +11,7 @@ export default function AddLead() {
     name: "",
     phone: "",
     status: "",
+    interestedDetails: "", // requirement details, any status
     isNew: false,
     leadType: "",
     leadSource: "",
@@ -78,6 +79,7 @@ export default function AddLead() {
 
     const payload = {
       ...form,
+      interestedDetails: form.interestedDetails.trim(),
       products: products.map((p) => ({
         productId: p.productId,
         name: p.name,
@@ -228,6 +230,22 @@ export default function AddLead() {
             <option value="Closed Won">Closed Won</option>
             <option value="Closed Lost">Closed Lost</option>
           </select>
+
+          {/* Requirement details — shown for every status once one is selected */}
+          {form.status && (
+            <div>
+              <label className="text-xs text-gray-500">
+                Requirement details
+              </label>
+              <textarea
+                value={form.interestedDetails}
+                onChange={(e) => setForm({ ...form, interestedDetails: e.target.value })}
+                placeholder="e.g. 2BHK semi automation, 8M - 2 boards, one smart door lock"
+                rows={3}
+                className="border px-3 py-2 rounded-lg w-full resize-none"
+              />
+            </div>
+          )}
 
           {/* Lead Type */}
           <select

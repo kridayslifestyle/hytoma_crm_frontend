@@ -137,6 +137,9 @@ export default function EditLead() {
     try {
       const payload = {
         ...form,
+        // Inputs hold text; always send numbers (an empty value must not crash the update)
+        totalAmount: Number(form.totalAmount) || 0,
+        advancePaid: Number(form.advancePaid) || 0,
         products: form.products, // 👈 IMPORTANT ADD THIS
       };
 
@@ -418,6 +421,40 @@ export default function EditLead() {
               className="border px-3 py-2 rounded-lg w-full"
             />
           </div> */}
+
+          {/* Amounts — same fields as Add Lead (these were missing on Edit) */}
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label className="text-xs text-gray-500">Total Amount</label>
+              <input
+                type="number"
+                min="0"
+                placeholder="Total Amount"
+                value={form.totalAmount}
+                onChange={(e) => setForm({ ...form, totalAmount: e.target.value })}
+                className="border px-3 py-2 rounded-lg w-full"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-gray-500">Advance Paid</label>
+              <input
+                type="number"
+                min="0"
+                placeholder="Advance Paid"
+                value={form.advancePaid}
+                onChange={(e) => setForm({ ...form, advancePaid: e.target.value })}
+                className="border px-3 py-2 rounded-lg w-full"
+              />
+            </div>
+          </div>
+          {Number(form.totalAmount) > 0 && (
+            <p className="text-sm text-gray-500">
+              Pending:{" "}
+              <span className="font-medium text-orange-500">
+                ₹{Math.max(0, Number(form.totalAmount) - (Number(form.advancePaid) || 0))}
+              </span>
+            </p>
+          )}
 
           <div className="border p-4 rounded-lg mt-4">
             <h3 className="font-semibold mb-3">Payment History</h3>

@@ -206,9 +206,12 @@ export default function EditLead() {
             <option value="" disabled>
               Select Status
             </option>
+            <option value="New">New</option>
             <option value="Contacted">Contacted</option>
             <option value="Interested">Interested</option>
             <option value="Quotation Sent">Quotation Sent</option>
+            <option value="Not Answering">Not Answering</option>
+            <option value="Not Interested">Not Interested</option>
             <option value="Closed Won">Closed Won</option>
             <option value="Closed Lost">Closed Lost</option>
           </select>

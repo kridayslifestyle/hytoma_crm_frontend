@@ -48,7 +48,8 @@ export default function Leads() {
   const filteredLeads = leads.filter((lead) => {
     const matchesSearch =
       (lead.name?.toLowerCase() || "").includes(search.toLowerCase()) ||
-      (lead.phone || "").includes(search);
+      (lead.phone || "").includes(search) ||
+      (lead.interestedDetails?.toLowerCase() || "").includes(search.toLowerCase());
     const matchesStatus =
       statusFilter === "all" || lead.status === statusFilter;
     const matchesPerson =
@@ -97,6 +98,7 @@ export default function Leads() {
       Phone: l.phone,
       Status: l.status,
       SalesPerson: canonicalSalesPerson(l.salesPerson),
+      Requirement: l.interestedDetails || "",
       Quotation: l.quotationSent ? "Sent" : "Not Sent",
       AdvancePaid: l.advancePaid || 0,
       TotalAmount: l.totalAmount || 0,
@@ -165,6 +167,8 @@ export default function Leads() {
           <option value="Contacted">Contacted</option>
           <option value="Interested">Interested</option>
           <option value="Quotation Sent">Quotation Sent</option>
+          <option value="Not Answering">Not Answering</option>
+          <option value="Not Interested">Not Interested</option>
           <option value="Closed Won">Closed Won</option>
           <option value="Closed Lost">Closed Lost</option>
         </select>
@@ -209,6 +213,7 @@ export default function Leads() {
               <th className="p-4 text-left">Phone</th>
               <th className="p-4 text-left">Status</th>
               <th className="p-4 text-left">Sales Person</th>
+              <th className="p-4 text-left">Requirement</th>
               <th className="p-4 text-left">Dates</th>
               <th className="p-4 text-left">Quotation</th>
               <th className="p-4 text-left">Payment</th>
@@ -219,7 +224,7 @@ export default function Leads() {
           <tbody>
             {filteredLeads.length === 0 ? (
               <tr>
-                <td colSpan={8} className="p-8 text-center text-gray-400">
+                <td colSpan={10} className="p-8 text-center text-gray-400">
                   No leads found
                 </td>
               </tr>
@@ -234,6 +239,9 @@ export default function Leads() {
                     </span>
                   </td>
                   <td className="p-4">{canonicalSalesPerson(lead.salesPerson)}</td>
+                  <td className="p-4 text-sm text-gray-600 max-w-xs whitespace-pre-wrap">
+                    {lead.interestedDetails || <span className="text-gray-400">—</span>}
+                  </td>
                   <td className="p-4 text-sm space-y-1">
                     {lead.leadEntryDate && (
                       <div>📅 Entry: {lead.leadEntryDate}</div>
@@ -381,6 +389,12 @@ export default function Leads() {
                     </span>
                   )}
                 </p>
+                {lead.interestedDetails && (
+                  <p>
+                    <span className="font-medium">Requirement:</span>{" "}
+                    {lead.interestedDetails}
+                  </p>
+                )}
                 {/* ✅ Pending Amount Reason in mobile card */}
                 {lead.pendingAmountReason && (
                   <p className="text-yellow-600">

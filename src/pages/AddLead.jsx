@@ -12,6 +12,8 @@ export default function AddLead() {
     phone: "",
     status: "",
     interestedDetails: "", // requirement details, any status
+    referralStatus: "", // closed-won leads: referral outcome
+    referralDetails: "",
     isNew: false,
     leadType: "",
     leadSource: "",
@@ -80,6 +82,7 @@ export default function AddLead() {
     const payload = {
       ...form,
       interestedDetails: form.interestedDetails.trim(),
+      referralDetails: form.referralDetails.trim(),
       products: products.map((p) => ({
         productId: p.productId,
         name: p.name,
@@ -243,6 +246,32 @@ export default function AddLead() {
                 placeholder="e.g. 2BHK semi automation, 8M - 2 boards, one smart door lock"
                 rows={3}
                 className="border px-3 py-2 rounded-lg w-full resize-none"
+              />
+            </div>
+          )}
+
+
+          {/* Referral — for closed-won leads: ask the client, then record the outcome here */}
+          {(form.status === "Closed Won") && (
+            <div className="border border-green-200 bg-green-50 rounded-lg p-4 space-y-3">
+              <p className="text-sm font-semibold text-green-800">🎉 Referral</p>
+              <select
+                value={form.referralStatus}
+                onChange={(e) => setForm({ ...form, referralStatus: e.target.value })}
+                className="border px-3 py-2 rounded-lg w-full bg-white"
+              >
+                <option value="">Referral status</option>
+                <option value="Not Asked">Not Asked yet</option>
+                <option value="Asked">Asked - waiting for referral</option>
+                <option value="Referral Received">Referral Received</option>
+                <option value="Declined">Client Declined</option>
+              </select>
+              <textarea
+                value={form.referralDetails}
+                onChange={(e) => setForm({ ...form, referralDetails: e.target.value })}
+                placeholder="Referral details - name, phone number, notes (e.g. Ramesh 9876543210, neighbour, wants 3BHK automation)"
+                rows={3}
+                className="border px-3 py-2 rounded-lg w-full resize-none bg-white"
               />
             </div>
           )}

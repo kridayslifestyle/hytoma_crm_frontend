@@ -1,8 +1,17 @@
 import { useEffect, useState } from "react";
-import { getLeads, deleteLead } from "../services/api";
+import { getLeads, deleteLead, previewLeadReminders, runLeadReminders } from "../services/api";
 import { useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
 
+
+const referralBadge = (status) =>
+  status === "Referral Received"
+    ? "bg-green-100 text-green-700"
+    : status === "Asked"
+    ? "bg-yellow-100 text-yellow-700"
+    : status === "Declined"
+    ? "bg-gray-200 text-gray-600"
+    : "bg-orange-100 text-orange-600"; // Not Asked
 
 // The backend already normalises sales person names (Sales Team roster).
 const canonicalSalesPerson = (name) => (name ? name.trim() : name);
@@ -15,9 +24,43 @@ export default function Leads() {
   const [dateFilter, setDateFilter] = useState("all");
   const [deleteId, setDeleteId] = useState(null);
   const [error, setError] = useState(null);
+  const [reminderMsg, setReminderMsg] = useState(null);
+  const [sendingReminders, setSendingReminders] = useState(false);
 
   const navigate = useNavigate();
   const role = localStorage.getItem("role");
+
+  // Admin: send the "follow up Not Answering / ask for referral" WhatsApp reminders now
+  const handleSendReminders = async () => {
+    setSendingReminders(true);
+    setReminderMsg(null);
+    try {
+      const preview = await previewLeadReminders();
+      const willSend = preview.filter((r) => r.sent.length > 0);
+      const skipped = preview.filter((r) => r.sent.length === 0 && r.note.includes("No WhatsApp"));
+      const skippedText = skipped.length
+        ? `\n\nSkipped (no WhatsApp number on the Team page): ${skipped.map((r) => r.person).join(", ")}`
+        : "";
+      if (willSend.length === 0) {
+        setReminderMsg(
+          "Nothing due today — reminders go out 1, 5 and 8 days after a lead's status is set (Not Answering, or Closed Won with no referral asked yet)." +
+            skippedText.replace(/\n/g, " ")
+        );
+        return;
+      }
+      const lines = willSend
+        .map((r) => `${r.person}: ${r.not_answering} Not Answering, ${r.referral} closed (referral)`)
+        .join("\n");
+      if (!window.confirm(`Send today's due WhatsApp reminders now?\n\n${lines}${skippedText}`)) return;
+      const result = await runLeadReminders();
+      const sentTo = result.filter((r) => r.sent.length > 0).map((r) => r.person);
+      setReminderMsg(`Reminders sent to: ${sentTo.join(", ") || "nobody"}.`);
+    } catch (err) {
+      setReminderMsg(err.message || "Could not send reminders");
+    } finally {
+      setSendingReminders(false);
+    }
+  };
 
   const fetchLeads = async () => {
     try {
@@ -99,6 +142,8 @@ export default function Leads() {
       Status: l.status,
       SalesPerson: canonicalSalesPerson(l.salesPerson),
       Requirement: l.interestedDetails || "",
+      ReferralStatus: l.referralStatus || (l.status === "Closed Won" ? "Not Asked" : ""),
+      ReferralDetails: l.referralDetails || "",
       Quotation: l.quotationSent ? "Sent" : "Not Sent",
       AdvancePaid: l.advancePaid || 0,
       TotalAmount: l.totalAmount || 0,
@@ -141,6 +186,23 @@ export default function Leads() {
           </button>
         </div>
       </div>
+
+      {role === "admin" && (
+        <div className="flex justify-end mb-3">
+          <button
+            onClick={handleSendReminders}
+            disabled={sendingReminders}
+            className="px-4 py-2 border border-orange-300 text-orange-600 rounded-lg text-sm hover:bg-orange-50 disabled:opacity-60"
+          >
+            {sendingReminders ? "Checking..." : "🔔 Send follow-up reminders now"}
+          </button>
+        </div>
+      )}
+      {reminderMsg && (
+        <div className="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-lg mb-4 text-sm">
+          {reminderMsg}
+        </div>
+      )}
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg mb-4 text-sm">
@@ -214,6 +276,7 @@ export default function Leads() {
               <th className="p-4 text-left">Status</th>
               <th className="p-4 text-left">Sales Person</th>
               <th className="p-4 text-left">Requirement</th>
+              <th className="p-4 text-left">Referral</th>
               <th className="p-4 text-left">Dates</th>
               <th className="p-4 text-left">Quotation</th>
               <th className="p-4 text-left">Payment</th>
@@ -224,7 +287,7 @@ export default function Leads() {
           <tbody>
             {filteredLeads.length === 0 ? (
               <tr>
-                <td colSpan={10} className="p-8 text-center text-gray-400">
+                <td colSpan={11} className="p-8 text-center text-gray-400">
                   No leads found
                 </td>
               </tr>
@@ -241,6 +304,24 @@ export default function Leads() {
                   <td className="p-4">{canonicalSalesPerson(lead.salesPerson)}</td>
                   <td className="p-4 text-sm text-gray-600 max-w-xs whitespace-pre-wrap">
                     {lead.interestedDetails || <span className="text-gray-400">—</span>}
+                  </td>
+                  <td className="p-4 text-sm max-w-xs">
+                    {lead.status === "Closed Won" || lead.referralStatus || lead.referralDetails ? (
+                      <div>
+                        <span
+                          className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${referralBadge(
+                            lead.referralStatus || "Not Asked"
+                          )}`}
+                        >
+                          {lead.referralStatus || "Not Asked"}
+                        </span>
+                        {lead.referralDetails && (
+                          <p className="mt-1 text-gray-600 whitespace-pre-wrap">{lead.referralDetails}</p>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-gray-400">—</span>
+                    )}
                   </td>
                   <td className="p-4 text-sm space-y-1">
                     {lead.leadEntryDate && (
@@ -393,6 +474,13 @@ export default function Leads() {
                   <p>
                     <span className="font-medium">Requirement:</span>{" "}
                     {lead.interestedDetails}
+                  </p>
+                )}
+                {(lead.status === "Closed Won" || lead.referralStatus || lead.referralDetails) && (
+                  <p>
+                    <span className="font-medium">Referral:</span>{" "}
+                    {lead.referralStatus || "Not Asked"}
+                    {lead.referralDetails ? ` — ${lead.referralDetails}` : ""}
                   </p>
                 )}
                 {/* ✅ Pending Amount Reason in mobile card */}

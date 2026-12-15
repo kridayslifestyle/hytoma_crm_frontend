@@ -10,6 +10,18 @@ export const getSalesUsers = async (includeInactive = false) => {
   return res.json();
 };
 
+// LEAD FOLLOW-UP REMINDERS (admin) — WhatsApp to sales people about Not Answering / Closed Won leads
+export const previewLeadReminders = async () => {
+  const res = await fetch(`${API}/admin/lead-reminders/preview`, { credentials: "include" });
+  if (!res.ok) throw new Error("Failed to check reminders");
+  return res.json();
+};
+export const runLeadReminders = async () => {
+  const res = await fetch(`${API}/admin/lead-reminders/run`, { method: "POST", credentials: "include" });
+  if (!res.ok) throw new Error("Failed to send reminders");
+  return res.json();
+};
+
 // SALES TEAM (managed from the "Sales Team" page)
 const teamJson = async (res, fallback) => {
   if (!res.ok) {
